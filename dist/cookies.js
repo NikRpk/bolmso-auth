@@ -10,11 +10,15 @@ export function getBolmsoCookieOptions(hostname) {
     const effectiveHost = hostname ??
         (typeof window !== "undefined" ? window.location.hostname : undefined);
     const useRootDomain = isBolmsoHostname(effectiveHost);
+    const cleanHost = effectiveHost?.split(":")[0].toLowerCase();
+    const isLocalHost = cleanHost === "localhost" || cleanHost === "127.0.0.1";
+    const isHttps = typeof window !== "undefined" ? window.location.protocol === "https:" : false;
     return {
         ...(useRootDomain ? { domain: `.${BOLMSO_ROOT_DOMAIN}` } : {}),
         path: "/",
         sameSite: "lax",
-        secure: useRootDomain || process.env.NODE_ENV === "production",
+        secure: useRootDomain ||
+            (isLocalHost ? isHttps : process.env.NODE_ENV === "production"),
     };
 }
 export function applySupabaseCookiesToResponse(headers, setCookie, cookiesToSet) {
