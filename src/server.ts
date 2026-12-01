@@ -7,9 +7,11 @@ import {
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getBolmsoCookieOptions, type CookieEntry } from "./cookies.js";
+import { getBolmsoAdminEmails, isBolmsoAdminEmail } from "./profile.js";
 
 export * from "./cookies.js";
 export * from "./urls.js";
+export * from "./profile.js";
 
 export async function createBolmsoServerClient<Database = any>() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -67,17 +69,7 @@ export function createBolmsoPublicClient<Database = any>() {
   });
 }
 
-export function isEnvAdminEmail(
-  email: string | null | undefined,
-  rawAllowlist = process.env.ADMIN_EMAILS,
-): boolean {
-  if (!email) return false;
-  const list = (rawAllowlist ?? "")
-    .split(",")
-    .map((entry) => entry.trim().toLowerCase())
-    .filter(Boolean);
-  return list.includes(email.trim().toLowerCase());
-}
+export { getBolmsoAdminEmails as adminEmails, isBolmsoAdminEmail as isEnvAdminEmail };
 
 export interface HandleCallbackOptions {
   defaultNext?: string;

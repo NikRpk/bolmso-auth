@@ -3,8 +3,10 @@ import { createClient as createServiceClient, } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getBolmsoCookieOptions } from "./cookies.js";
+import { getBolmsoAdminEmails, isBolmsoAdminEmail } from "./profile.js";
 export * from "./cookies.js";
 export * from "./urls.js";
+export * from "./profile.js";
 export async function createBolmsoServerClient() {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -52,15 +54,7 @@ export function createBolmsoPublicClient() {
         auth: { autoRefreshToken: false, persistSession: false },
     });
 }
-export function isEnvAdminEmail(email, rawAllowlist = process.env.ADMIN_EMAILS) {
-    if (!email)
-        return false;
-    const list = (rawAllowlist ?? "")
-        .split(",")
-        .map((entry) => entry.trim().toLowerCase())
-        .filter(Boolean);
-    return list.includes(email.trim().toLowerCase());
-}
+export { getBolmsoAdminEmails as adminEmails, isBolmsoAdminEmail as isEnvAdminEmail };
 export async function handleBolmsoAuthCallback(request, options = {}) {
     const url = new URL(request.url);
     const code = url.searchParams.get("code");

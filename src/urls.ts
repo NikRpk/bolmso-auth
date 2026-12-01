@@ -27,6 +27,11 @@ export interface BuildLoginUrlOptions extends BolmsoThemeOptions {
   hubOrigin?: string;
 }
 
+export interface BuildHubUrlOptions extends BolmsoThemeOptions {
+  nextUrl?: string;
+  hubOrigin?: string;
+}
+
 export function resolveHubOrigin(explicitOrigin?: string): string {
   if (explicitOrigin) return explicitOrigin.replace(/\/$/, "");
   if (
@@ -44,21 +49,7 @@ export function resolveHubOrigin(explicitOrigin?: string): string {
   return `https://www.${BOLMSO_ROOT_DOMAIN}`;
 }
 
-export function buildBolmsoLoginUrl(options: BuildLoginUrlOptions = {}): string {
-  const base = resolveHubOrigin(options.hubOrigin);
-  const url = new URL("/login", base);
-
-  if (options.mode && options.mode !== "signin") {
-    url.searchParams.set("mode", options.mode);
-  }
-
-  const nextTarget =
-    options.nextUrl ??
-    (typeof window !== "undefined" ? window.location.href : undefined);
-  if (nextTarget) {
-    url.searchParams.set("next", nextTarget);
-  }
-
+function appendThemeParams(url: URL, options: BolmsoThemeOptions) {
   const themeKeys: (keyof BolmsoThemeOptions)[] = [
     "app",
     "name",
@@ -74,7 +65,50 @@ export function buildBolmsoLoginUrl(options: BuildLoginUrlOptions = {}): string 
     const val = options[key];
     if (val) url.searchParams.set(key, val);
   }
+}
 
+export function buildBolmsoLoginUrl(options: BuildLoginUrlOptions = {}): string {
+  const base = resolveHubOrigin(options.hubOrigin);
+  const url = new URL("/login", base);
+
+  if (options.mode && options.mode !== "signin") {
+    url.searchParams.set("mode", options.mode);
+  }
+
+  const nextTarget =
+    options.nextUrl ??
+    (typeof window !== "undefined" ? window.location.href : undefined);
+  if (nextTarget) {
+    url.searchParams.set("next", nextTarget);
+  }
+
+  appendThemeParams(url, options);
+  return url.toString();
+}
+
+export function buildBolmsoAccountUrl(options: BuildHubUrlOptions = {}): string {
+  const base = resolveHubOrigin(options.hubOrigin);
+  const url = new URL("/account", base);
+  const nextTarget =
+    options.nextUrl ??
+    (typeof window !== "undefined" ? window.location.href : undefined);
+  if (nextTarget) {
+    url.searchParams.set("next", nextTarget);
+  }
+  appendThemeParams(url, options);
+  return url.toString();
+}
+
+export function buildBolmsoResetPasswordUrl(options: BuildHubUrlOptions = {}): string {
+  const base = resolveHubOrigin(options.hubOrigin);
+  const url = new URL("/reset-password", base);
+  const nextTarget =
+    options.nextUrl ??
+    (typeof window !== "undefined" ? window.location.href : undefined);
+  if (nextTarget) {
+    url.searchParams.set("next", nextTarget);
+  }
+  appendThemeParams(url, options);
   return url.toString();
 }
 

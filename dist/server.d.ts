@@ -1,7 +1,9 @@
 import { type User } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { getBolmsoAdminEmails, isBolmsoAdminEmail } from "./profile.js";
 export * from "./cookies.js";
 export * from "./urls.js";
+export * from "./profile.js";
 export declare function createBolmsoServerClient<Database = any>(): Promise<import("@supabase/supabase-js").SupabaseClient<Database, "public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<keyof Database, "__InternalSupabase">, ("public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<keyof Database, "__InternalSupabase">) extends infer T ? T extends ("public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<keyof Database, "__InternalSupabase">) ? T extends string & Exclude<keyof Database, "__InternalSupabase"> ? T : "public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<Exclude<keyof Database, "__InternalSupabase">, "__InternalSupabase"> : never : never, Omit<Database, "__InternalSupabase">[("public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<keyof Database, "__InternalSupabase">) extends infer T_1 ? T_1 extends ("public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<keyof Database, "__InternalSupabase">) ? T_1 extends string & Exclude<keyof Database, "__InternalSupabase"> ? T_1 : "public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<Exclude<keyof Database, "__InternalSupabase">, "__InternalSupabase"> : never : never] extends {
     Tables: Record<string, {
         Row: Record<string, unknown>;
@@ -173,7 +175,7 @@ export declare function createBolmsoPublicClient<Database = any>(): import("@sup
 } : T_3 extends {
     PostgrestVersion: string;
 } ? T_3 : never : never : never>;
-export declare function isEnvAdminEmail(email: string | null | undefined, rawAllowlist?: string | undefined): boolean;
+export { getBolmsoAdminEmails as adminEmails, isBolmsoAdminEmail as isEnvAdminEmail };
 export interface HandleCallbackOptions {
     defaultNext?: string;
     resolveRedirect?: (rawNext: string | null) => string;

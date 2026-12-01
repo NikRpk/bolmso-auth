@@ -23,7 +23,13 @@ export interface BuildLoginUrlOptions extends BolmsoThemeOptions {
     nextUrl?: string;
     hubOrigin?: string;
 }
+export interface BuildHubUrlOptions extends BolmsoThemeOptions {
+    nextUrl?: string;
+    hubOrigin?: string;
+}
 export declare function resolveHubOrigin(explicitOrigin?: string): string;
 export declare function buildBolmsoLoginUrl(options?: BuildLoginUrlOptions): string;
+export declare function buildBolmsoAccountUrl(options?: BuildHubUrlOptions): string;
+export declare function buildBolmsoResetPasswordUrl(options?: BuildHubUrlOptions): string;
 export declare function buildBolmsoLogoutUrl(nextUrl?: string, hubOrigin?: string): string;
 //# sourceMappingURL=urls.d.ts.map

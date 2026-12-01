@@ -1,7 +1,7 @@
 {
   "name": "@bolmso/auth",
-  "version": "0.1.0",
-  "description": "Shared bolmso.app SSO helpers, cookie utilities, React auth UI, and Next.js Supabase wrappers",
+  "version": "0.2.0",
+  "description": "Shared bolmso.app SSO helpers, cookie utilities, public.users profile sync, React auth/UI primitives, and Next.js security/session wrappers",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -27,6 +27,10 @@
     "./next": {
       "types": "./dist/next.d.ts",
       "import": "./dist/next.js"
+    },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "import": "./dist/ui.js"
     }
   },
   "scripts": {
@@ -37,15 +41,18 @@
     "@supabase/ssr": ">=0.7.0",
     "@supabase/supabase-js": ">=2.0.0",
     "next": ">=15.0.0",
-    "react": ">=18.0.0"
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
   },
   "devDependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
     "@types/node": "^20",
     "@types/react": "^19",
+    "@types/react-dom": "^19",
     "next": "^16.3.1",
     "react": "^19.2.8",
+    "react-dom": "^19.2.8",
     "typescript": "^5"
   }
 }

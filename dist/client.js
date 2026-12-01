@@ -3,9 +3,11 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useEffect, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import { clearBrowserHostOnlySupabaseCookies, getBolmsoCookieOptions, isBolmsoHostname, } from "./cookies.js";
-import { buildBolmsoLoginUrl, buildBolmsoLogoutUrl, } from "./urls.js";
+import { getBolmsoUserProfile, updateBolmsoUserProfile, } from "./profile.js";
+import { buildBolmsoAccountUrl, buildBolmsoLoginUrl, buildBolmsoLogoutUrl, } from "./urls.js";
 export * from "./cookies.js";
 export * from "./urls.js";
+export * from "./profile.js";
 export function createBolmsoBrowserClient() {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -47,28 +49,10 @@ export function useBolmsoAuth() {
                 }
                 return;
             }
-            const meta = rawUser.user_metadata || {};
-            const fallbackName = meta.full_name ||
-                meta.display_name ||
-                meta.name ||
-                rawUser.email?.split("@")[0] ||
-                "User";
-            const { data: profile } = await supabase
-                .from("users")
-                .select("display_name, avatar_url, email, preferred_language")
-                .eq("id", rawUser.id)
-                .maybeSingle();
+            const profile = await getBolmsoUserProfile(supabase, rawUser);
             if (!active)
                 return;
-            const rawPref = (profile?.preferred_language || meta.preferred_language);
-            const preferredLanguage = rawPref === "en" || rawPref === "nl" || rawPref === "de" ? rawPref : undefined;
-            setUser({
-                id: rawUser.id,
-                email: rawUser.email ?? profile?.email ?? null,
-                displayName: profile?.display_name || fallbackName,
-                avatarUrl: profile?.avatar_url || null,
-                preferredLanguage,
-            });
+            setUser(profile);
             setLoading(false);
         }
         supabase.auth.getUser().then(({ data }) => {
@@ -82,6 +66,27 @@ export function useBolmsoAuth() {
             subscription.unsubscribe();
         };
     }, []);
+    const updateProfile = async (updates) => {
+        const supabase = getBolmsoSupabaseClient();
+        if (!supabase || !user)
+            return { error: "Not signed in." };
+        const result = await updateBolmsoUserProfile(supabase, user.id, updates);
+        if (!result.error) {
+            setUser((prev) => prev
+                ? {
+                    ...prev,
+                    displayName: updates.displayName !== undefined
+                        ? updates.displayName.trim() || prev.displayName
+                        : prev.displayName,
+                    avatarUrl: updates.avatarUrl !== undefined ? updates.avatarUrl : prev.avatarUrl,
+                    preferredLanguage: updates.preferredLanguage !== undefined
+                        ? updates.preferredLanguage
+                        : prev.preferredLanguage,
+                }
+                : prev);
+        }
+        return result;
+    };
     const signOut = async () => {
         clearBrowserHostOnlySupabaseCookies(false);
         const supabase = getBolmsoSupabaseClient();
@@ -90,9 +95,9 @@ export function useBolmsoAuth() {
         }
         setUser(null);
     };
-    return { user, loading, signOut };
+    return { user, loading, signOut, updateProfile };
 }
-export function BolmsoAuthButton({ nextUrl, hubOrigin, showSignUp = true, className = "", ...themeOptions }) {
+export function BolmsoAuthButton({ nextUrl, hubOrigin, showSignUp = true, showAccountLink = true, className = "", ...themeOptions }) {
     const { user, loading, signOut } = useBolmsoAuth();
     const currentUrl = nextUrl ??
         (typeof window !== "undefined" ? window.location.href : undefined);
@@ -108,6 +113,11 @@ export function BolmsoAuthButton({ nextUrl, hubOrigin, showSignUp = true, classN
         nextUrl: currentUrl,
         hubOrigin,
     });
+    const accountHref = buildBolmsoAccountUrl({
+        ...themeOptions,
+        nextUrl: currentUrl,
+        hubOrigin,
+    });
     if (loading) {
         return (_jsx("div", { className: `inline-flex items-center gap-2 text-xs opacity-60 ${className}`, children: _jsx("span", { children: "\u2022\u2022\u2022" }) }));
     }
@@ -118,9 +128,10 @@ export function BolmsoAuthButton({ nextUrl, hubOrigin, showSignUp = true, classN
             .join("")
             .slice(0, 2)
             .toUpperCase();
-        return (_jsxs("div", { className: `inline-flex items-center gap-2.5 text-sm ${className}`, children: [_jsxs("span", { className: "inline-flex items-center gap-2 font-medium", children: [_jsx("span", { style: themeOptions.accent
-                                ? { backgroundColor: themeOptions.accent, color: "#ffffff" }
-                                : undefined, className: "inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold", children: initials }), _jsx("span", { children: user.displayName })] }), _jsx("button", { type: "button", onClick: signOut, className: "btn btn-outline", children: "Sign out" })] }));
+        const identity = (_jsxs("span", { className: "inline-flex items-center gap-2 font-medium", children: [_jsx("span", { style: themeOptions.accent
+                        ? { backgroundColor: themeOptions.accent, color: "#ffffff" }
+                        : undefined, className: "inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold", children: initials }), _jsx("span", { children: user.displayName })] }));
+        return (_jsxs("div", { className: `inline-flex items-center gap-2.5 text-sm ${className}`, children: [showAccountLink ? (_jsx("a", { href: accountHref, title: "Account settings", className: "hover:opacity-80", children: identity })) : (identity), _jsx("button", { type: "button", onClick: signOut, className: "btn btn-outline", children: "Sign out" })] }));
     }
     return (_jsxs("div", { className: `inline-flex items-center gap-2 text-sm ${className}`, children: [_jsx("a", { href: signInHref, className: "btn btn-outline", children: "Sign in" }), showSignUp && (_jsx("a", { href: signUpHref, className: "btn btn-primary", children: "Sign up" }))] }));
 }

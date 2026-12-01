@@ -9,6 +9,13 @@ import {
   isBolmsoHostname,
 } from "./cookies.js";
 import {
+  getBolmsoUserProfile,
+  updateBolmsoUserProfile,
+  type BolmsoProfileUpdate,
+  type BolmsoUserProfile,
+} from "./profile.js";
+import {
+  buildBolmsoAccountUrl,
   buildBolmsoLoginUrl,
   buildBolmsoLogoutUrl,
   type BolmsoThemeOptions,
@@ -16,6 +23,7 @@ import {
 
 export * from "./cookies.js";
 export * from "./urls.js";
+export * from "./profile.js";
 
 export function createBolmsoBrowserClient<Database = any>() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -44,14 +52,6 @@ export function getBolmsoSupabaseClient() {
   return sharedClient;
 }
 
-export interface BolmsoUserProfile {
-  id: string;
-  email: string | null;
-  displayName: string;
-  avatarUrl: string | null;
-  preferredLanguage?: "en" | "nl" | "de";
-}
-
 export function useBolmsoAuth() {
   const [user, setUser] = useState<BolmsoUserProfile | null>(null);
   const [loading, setLoading] = useState(() => Boolean(getBolmsoSupabaseClient()));
@@ -71,35 +71,9 @@ export function useBolmsoAuth() {
         return;
       }
 
-      const meta = rawUser.user_metadata || {};
-      const fallbackName =
-        (meta.full_name as string) ||
-        (meta.display_name as string) ||
-        (meta.name as string) ||
-        rawUser.email?.split("@")[0] ||
-        "User";
-
-      const { data: profile } = await supabase!
-        .from("users")
-        .select("display_name, avatar_url, email, preferred_language")
-        .eq("id", rawUser.id)
-        .maybeSingle();
-
+      const profile = await getBolmsoUserProfile(supabase!, rawUser);
       if (!active) return;
-
-      const rawPref = (profile?.preferred_language || meta.preferred_language) as
-        | string
-        | undefined;
-      const preferredLanguage =
-        rawPref === "en" || rawPref === "nl" || rawPref === "de" ? rawPref : undefined;
-
-      setUser({
-        id: rawUser.id,
-        email: rawUser.email ?? profile?.email ?? null,
-        displayName: profile?.display_name || fallbackName,
-        avatarUrl: profile?.avatar_url || null,
-        preferredLanguage,
-      });
+      setUser(profile);
       setLoading(false);
     }
 
@@ -119,6 +93,32 @@ export function useBolmsoAuth() {
     };
   }, []);
 
+  const updateProfile = async (updates: BolmsoProfileUpdate) => {
+    const supabase = getBolmsoSupabaseClient();
+    if (!supabase || !user) return { error: "Not signed in." };
+    const result = await updateBolmsoUserProfile(supabase, user.id, updates);
+    if (!result.error) {
+      setUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              displayName:
+                updates.displayName !== undefined
+                  ? updates.displayName.trim() || prev.displayName
+                  : prev.displayName,
+              avatarUrl:
+                updates.avatarUrl !== undefined ? updates.avatarUrl : prev.avatarUrl,
+              preferredLanguage:
+                updates.preferredLanguage !== undefined
+                  ? updates.preferredLanguage
+                  : prev.preferredLanguage,
+            }
+          : prev,
+      );
+    }
+    return result;
+  };
+
   const signOut = async () => {
     clearBrowserHostOnlySupabaseCookies(false);
     const supabase = getBolmsoSupabaseClient();
@@ -128,13 +128,14 @@ export function useBolmsoAuth() {
     setUser(null);
   };
 
-  return { user, loading, signOut };
+  return { user, loading, signOut, updateProfile };
 }
 
 export interface BolmsoAuthButtonProps extends BolmsoThemeOptions {
   nextUrl?: string;
   hubOrigin?: string;
   showSignUp?: boolean;
+  showAccountLink?: boolean;
   className?: string;
 }
 
@@ -142,6 +143,7 @@ export function BolmsoAuthButton({
   nextUrl,
   hubOrigin,
   showSignUp = true,
+  showAccountLink = true,
   className = "",
   ...themeOptions
 }: BolmsoAuthButtonProps) {
@@ -164,6 +166,12 @@ export function BolmsoAuthButton({
     hubOrigin,
   });
 
+  const accountHref = buildBolmsoAccountUrl({
+    ...themeOptions,
+    nextUrl: currentUrl,
+    hubOrigin,
+  });
+
   if (loading) {
     return (
       <div className={`inline-flex items-center gap-2 text-xs opacity-60 ${className}`}>
@@ -180,21 +188,31 @@ export function BolmsoAuthButton({
       .slice(0, 2)
       .toUpperCase();
 
+    const identity = (
+      <span className="inline-flex items-center gap-2 font-medium">
+        <span
+          style={
+            themeOptions.accent
+              ? { backgroundColor: themeOptions.accent, color: "#ffffff" }
+              : undefined
+          }
+          className="inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold"
+        >
+          {initials}
+        </span>
+        <span>{user.displayName}</span>
+      </span>
+    );
+
     return (
       <div className={`inline-flex items-center gap-2.5 text-sm ${className}`}>
-        <span className="inline-flex items-center gap-2 font-medium">
-          <span
-            style={
-              themeOptions.accent
-                ? { backgroundColor: themeOptions.accent, color: "#ffffff" }
-                : undefined
-            }
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold"
-          >
-            {initials}
-          </span>
-          <span>{user.displayName}</span>
-        </span>
+        {showAccountLink ? (
+          <a href={accountHref} title="Account settings" className="hover:opacity-80">
+            {identity}
+          </a>
+        ) : (
+          identity
+        )}
         <button type="button" onClick={signOut} className="btn btn-outline">
           Sign out
         </button>

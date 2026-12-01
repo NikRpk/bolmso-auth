@@ -1,7 +1,9 @@
 import React from "react";
+import { type BolmsoProfileUpdate, type BolmsoUserProfile } from "./profile.js";
 import { type BolmsoThemeOptions } from "./urls.js";
 export * from "./cookies.js";
 export * from "./urls.js";
+export * from "./profile.js";
 export declare function createBolmsoBrowserClient<Database = any>(): import("@supabase/supabase-js").SupabaseClient<Database, "public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<keyof Database, "__InternalSupabase">, ("public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<keyof Database, "__InternalSupabase">) extends infer T ? T extends ("public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<keyof Database, "__InternalSupabase">) ? T extends string & Exclude<keyof Database, "__InternalSupabase"> ? T : "public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<Exclude<keyof Database, "__InternalSupabase">, "__InternalSupabase"> : never : never, Omit<Database, "__InternalSupabase">[("public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<keyof Database, "__InternalSupabase">) extends infer T_1 ? T_1 extends ("public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<keyof Database, "__InternalSupabase">) ? T_1 extends string & Exclude<keyof Database, "__InternalSupabase"> ? T_1 : "public" extends Exclude<keyof Database, "__InternalSupabase"> ? Exclude<keyof Database, "__InternalSupabase"> & "public" : string & Exclude<Exclude<keyof Database, "__InternalSupabase">, "__InternalSupabase"> : never : never] extends {
     Tables: Record<string, {
         Row: Record<string, unknown>;
@@ -60,25 +62,22 @@ export declare function createBolmsoBrowserClient<Database = any>(): import("@su
     PostgrestVersion: string;
 } ? T_3 : never : never : never>;
 export declare function getBolmsoSupabaseClient(): any;
-export interface BolmsoUserProfile {
-    id: string;
-    email: string | null;
-    displayName: string;
-    avatarUrl: string | null;
-    preferredLanguage?: "en" | "nl" | "de";
-}
 export declare function useBolmsoAuth(): {
     user: BolmsoUserProfile | null;
     loading: boolean;
     signOut: () => Promise<void>;
+    updateProfile: (updates: BolmsoProfileUpdate) => Promise<{
+        error: string | null;
+    }>;
 };
 export interface BolmsoAuthButtonProps extends BolmsoThemeOptions {
     nextUrl?: string;
     hubOrigin?: string;
     showSignUp?: boolean;
+    showAccountLink?: boolean;
     className?: string;
 }
-export declare function BolmsoAuthButton({ nextUrl, hubOrigin, showSignUp, className, ...themeOptions }: BolmsoAuthButtonProps): React.JSX.Element;
+export declare function BolmsoAuthButton({ nextUrl, hubOrigin, showSignUp, showAccountLink, className, ...themeOptions }: BolmsoAuthButtonProps): React.JSX.Element;
 export interface BolmsoLoginRedirectProps extends BolmsoThemeOptions {
     defaultNext?: string;
     defaultMode?: "signin" | "signup" | "forgot";
